@@ -1,0 +1,11 @@
+.env
+secrets/
+logs/
+pgdata/
+__pycache__/
+*.pyc
+.venv/
+KILL
+reports/
+probe/
+docs/source/

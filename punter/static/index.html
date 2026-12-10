@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTX Punter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/tokens.css">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 13px/1.45 var(--font-sans);background:var(--bg);color:var(--text);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+a{color:var(--brand-strong);text-decoration:none}
+a:hover{text-decoration:underline}
+.mono{font-family:var(--font-mono)}
+.root{height:100vh;display:flex;overflow:hidden}
+
+/* ---- Sidebar ---- */
+.side{width:var(--sidebar-expanded);flex:0 0 var(--sidebar-expanded);background:var(--side-bg);color:var(--side-text);display:flex;flex-direction:column;transition:width .15s,flex-basis .15s}
+.side.collapsed{width:var(--sidebar-collapsed);flex-basis:var(--sidebar-collapsed)}
+.switcher{display:flex;align-items:center;gap:var(--space-10);margin:var(--space-8);padding:var(--space-10) var(--space-8);border-radius:var(--radius-8);border-bottom:1px solid rgba(255,255,255,.08)}
+.tile{width:34px;height:34px;border-radius:var(--radius-8);background:var(--ws-operations);color:var(--ws-ink);display:grid;place-items:center;font-weight:600;font-size:12px;flex:0 0 34px}
+.sw-name{font-weight:600;color:#fff;white-space:nowrap}
+.sw-sub{font-size:11px;color:var(--side-muted);display:flex;gap:6px;align-items:center;white-space:nowrap}
+.envtag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:var(--radius-4);background:var(--env-uat);color:var(--env-uat-ink)}
+.envtag.prod{background:var(--env-prod);color:var(--env-prod-ink)}
+.nav{padding:6px 8px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--side-muted);padding:12px 10px 4px}
+.nav a{display:flex;align-items:center;gap:var(--space-10);height:34px;padding:0 10px;border-radius:var(--radius-6);color:var(--side-text);font-weight:500;text-decoration:none;white-space:nowrap}
+.nav a:hover{background:var(--side-hover);color:#fff}
+.nav a.active{background:var(--side-active);color:#fff;font-weight:600}
+.nav svg{width:16px;height:16px;flex:0 0 16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav .badge{margin-left:auto;font-size:11px;font-weight:600;padding:0 7px;border-radius:var(--radius-pill);background:var(--env-uat);color:var(--env-uat-ink);line-height:18px}
+.side-foot{border-top:1px solid var(--side-border);padding:var(--space-8);display:flex;align-items:center;gap:8px}
+.side-foot button{height:32px;width:32px;border:0;background:none;color:var(--side-muted);border-radius:var(--radius-6);cursor:pointer}
+.side-foot button:hover{background:var(--side-hover);color:#fff}
+.side-foot .ver{font:11px var(--font-mono);color:var(--side-muted);white-space:nowrap}
+.side.collapsed .lbl,.side.collapsed .eyebrow,.side.collapsed .sw-txt,.side.collapsed .ver,.side.collapsed .badge{display:none}
+.side.collapsed .nav a{justify-content:center;padding:0}
+
+/* ---- Content column ---- */
+.col{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{height:calc(var(--size-topbar) + 3px);border-top:3px solid var(--env-uat);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:var(--space-12);padding:0 var(--space-16);z-index:var(--z-topbar)}
+.topbar.prod{border-top-color:var(--env-prod)}
+.logo{display:flex;align-items:center;gap:6px;height:40px;padding-right:14px;border-right:1px solid var(--border);text-decoration:none!important}
+.logo .mark{background:var(--brand-strong);color:var(--on-brand);font:600 13px var(--font-sans);letter-spacing:.04em;padding:5px 7px;border-radius:var(--radius-6)}
+.logo .word{font-weight:600;font-size:15px;color:var(--text)}
+.ttl .grp{font-size:11px;color:var(--text-3)}
+.ttl .pt{font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.ttl .pt .cnt{font-size:13px;font-weight:400;color:var(--text-3)}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:var(--space-4)}
+.search{display:flex;align-items:center;gap:8px;height:36px;width:clamp(120px,26vw,420px);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-8);padding:0 10px;margin-right:8px}
+.search input{border:0;background:none;outline:none;flex:1;min-width:0}
+.kbd{font:11px var(--font-mono);color:var(--text-3);border:1px solid var(--border);border-radius:var(--radius-4);padding:0 5px}
+.clock{display:flex;flex-direction:column;align-items:flex-end;padding:0 8px;line-height:1.2}
+.clock .t{font:500 13px var(--font-mono)}
+.clock .z{font-size:11px;color:var(--text-3)}
+.iconbtn{width:var(--size-icon-btn);height:var(--size-icon-btn);border:0;background:none;border-radius:var(--radius-8);color:var(--text-2);display:grid;place-items:center;cursor:pointer}
+.iconbtn:hover{background:var(--hover)}
+.iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3);padding:0 8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--success);animation:pulse 1.6s infinite}
+.dot.off{background:var(--danger);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+main{flex:1;overflow:auto;padding:var(--space-16) var(--space-20) var(--space-32)}
+.page{display:flex;flex-direction:column;gap:var(--space-14);max-width:var(--content-max);margin:0 auto}
+
+/* ---- Cards, KPI ---- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-10);box-shadow:var(--shadow-card);overflow:hidden}
+.card-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
+.card-h .t{font-size:14px;font-weight:600}
+.card-h .c{font-size:12px;color:var(--text-3)}
+.card-h .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-12)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--space-12)}
+.kpi-tile{padding:12px 14px 10px;display:flex;flex-direction:column;gap:4px}
+.kpi-tile .l{font-size:12px;color:var(--text-2);display:flex;justify-content:space-between}
+.kpi-tile .v{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.kpi-tile .cap{font-size:12px;color:var(--text-3)}
+.strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+.strip>div{padding:10px 14px;border-left:1px solid var(--border)}
+.strip>div:first-child{border-left:0}
+.strip .l{font-size:12px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .v{font-size:16px;font-weight:600}
+.strip .s{font-size:11px;color:var(--text-3)}
+.credit{color:var(--credit);font-weight:500}
+.debit{color:var(--debit);font-weight:500}
+.muted{color:var(--text-3)}
+.att-row{display:flex;align-items:center;gap:12px;padding:9px 16px;border-top:1px solid var(--border);cursor:pointer;text-decoration:none!important;color:inherit}
+.att-row:hover{background:var(--hover)}
+.att-row .n{font-size:18px;font-weight:600;min-width:28px}
+.att-row .tt{font-weight:500}
+.att-row .rs{font-size:12px;color:var(--text-3)}
+.att-row .go{margin-left:auto;color:var(--brand-strong);font-size:12px;white-space:nowrap}
+.tone-danger{color:var(--danger)}.tone-warning{color:var(--warning)}.tone-success{color:var(--success)}.tone-info{color:var(--info)}
+
+/* ---- Status ---- */
+.st{display:inline-flex;align-items:center;gap:5px;height:var(--size-status);padding:0 9px;border-radius:var(--radius-5);font-size:12px;font-weight:600;white-space:nowrap}
+.st i{font-style:normal;font-size:10px}
+.st.success{color:var(--success);background:var(--success-soft)}
+.st.info{color:var(--info);background:var(--info-soft)}
+.st.warning{color:var(--warning);background:var(--warning-soft)}
+.st.danger{color:var(--danger);background:var(--danger-soft)}
+.st.neutral{color:var(--neutral);background:var(--neutral-soft)}
+.st.escrow{color:var(--escrow);background:var(--escrow-soft)}
+.pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:var(--radius-pill);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.pill:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.pill.brand{color:var(--brand-strong);background:var(--brand-soft)}
+.pill.warning{color:var(--warning);background:var(--warning-soft)}
+.pill.success{color:var(--success);background:var(--success-soft)}
+.pill.danger{color:var(--danger);background:var(--danger-soft)}
+.pill.neutral{color:var(--neutral);background:var(--neutral-soft)}
+.tag{display:inline-flex;align-items:center;height:var(--size-tag);padding:0 6px;border:1px solid var(--border);border-radius:var(--radius-4);font:11px var(--font-mono);color:var(--text-2)}
+.idchip{display:inline-flex;align-items:center;gap:4px;height:var(--size-chip);padding:0 2px 0 6px;border:1px solid var(--border);border-radius:var(--radius-4);font:12px var(--font-mono);color:var(--text-2);max-width:100%}
+.idchip button,.cp{border:0;background:none;color:var(--brand-strong);cursor:pointer;width:20px;height:20px;border-radius:var(--radius-4);font-size:11px}
+.idchip button:hover,.cp:hover{background:var(--brand-soft)}
+
+/* ---- Filter bar ---- */
+.fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fbtn{height:var(--size-control);border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-6);padding:0 10px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)}
+.fbtn:hover{border-color:var(--brand)}
+.fbtn.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand-strong)}
+.fbtn select{border:0;background:none;outline:none;cursor:pointer;color:inherit;appearance:none;padding-right:2px}
+.fbtn .car{font-size:10px;color:var(--text-3)}
+.fbtn input{border:0;outline:none;background:none;width:190px}
+.seg{display:inline-flex;height:var(--size-control);background:var(--neutral-soft);border-radius:var(--radius-7);padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:0 10px;border-radius:var(--radius-6);cursor:pointer;color:var(--text-2);font-weight:500}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-thumb)}
+.divider{width:1px;height:20px;background:var(--border);margin:0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:var(--size-chip);padding:0 4px 0 8px;border-radius:var(--radius-pill);background:var(--brand-soft);color:var(--brand-strong);font-size:12px;font-weight:500}
+.chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:12px;width:18px;height:18px;border-radius:50%}
+.linkbtn{border:0;background:none;color:var(--brand-strong);cursor:pointer;font-weight:500;padding:0 6px;height:28px;border-radius:var(--radius-6)}
+.linkbtn:hover{background:var(--brand-soft)}
+.clocklbl{font-size:11px;color:var(--text-3);margin-left:4px}
+.btn{height:var(--size-control);border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-6);padding:0 12px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--brand)}
+.btn:disabled{background:var(--neutral-soft);color:var(--text-3);cursor:not-allowed;border-color:var(--border)}
+
+/* ---- Table ---- */
+.tw{overflow:auto}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th{position:sticky;top:0;z-index:var(--z-sticky);height:34px;background:var(--surface-2);font-size:12px;font-weight:600;color:var(--text-2);text-align:left;padding:0 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{height:32px;padding:0 12px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr.click{cursor:pointer}
+tbody tr:hover td{background:var(--hover)}
+tr.sel td{background:var(--brand-soft)!important}
+.num{text-align:right}
+th.num{text-align:right}
+td:first-child,th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+th:first-child{background:var(--surface-2);z-index:3}
+tbody tr:hover td:first-child{background:var(--hover)}
+tfoot td{background:var(--surface-2);font-weight:600}
+.share{display:flex;align-items:center;gap:6px;min-width:120px}
+.share .bar{flex:1;height:6px;border-radius:3px;background:var(--neutral-soft);overflow:hidden}
+.share .bar b{display:block;height:100%;background:var(--brand)}
+.share span{font-size:11px;color:var(--text-3);min-width:38px;text-align:right}
+.sel-cell{font:12px var(--font-mono);color:var(--text-2);max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.pager{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--text-3)}
+.pager .sp{margin-left:auto;display:flex;gap:4px}
+.pager button{height:26px;border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-6);padding:0 8px;cursor:pointer}
+.pager button:disabled{color:var(--text-3);background:var(--neutral-soft);cursor:not-allowed}
+
+/* ---- States ---- */
+.sk{height:12px;border-radius:var(--radius-4);background:linear-gradient(90deg,var(--skeleton),var(--skeleton-shine),var(--skeleton));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.empty{padding:28px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.empty .w{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--neutral-soft);color:var(--text-2);font-size:16px}
+.empty .t{font-size:14px;font-weight:600}
+.empty .b{font-size:12px;color:var(--text-2);max-width:360px}
+.err .w{background:var(--danger-soft);color:var(--danger)}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:var(--radius-8);border:1px solid;font-size:13px}
+.banner.danger{background:var(--danger-soft);color:var(--danger);border-color:transparent}
+.banner.warning{background:var(--warning-soft);color:var(--warning);border-color:transparent}
+.banner b{font-weight:600}
+
+/* ---- Drawer ---- */
+.scrim{position:fixed;inset:0;background:var(--overlay);z-index:var(--z-scrim)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(var(--drawer-md),100vw);background:var(--surface);z-index:var(--z-drawer);box-shadow:var(--shadow-pop);display:flex;flex-direction:column}
+.dr-h{padding:14px 16px 0;border-bottom:1px solid var(--border)}
+.dr-h .kick{font-size:11px;color:var(--text-3)}
+.dr-h .row{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
+.dr-h .tt{font-size:16px;font-weight:600}
+.dr-h .x{margin-left:auto}
+.tabs{display:flex;gap:16px}
+.tabs button{height:38px;border:0;background:none;cursor:pointer;color:var(--text-2);border-bottom:2px solid transparent;padding:0;font-weight:500}
+.tabs button.on{border-bottom-color:var(--brand);color:var(--text);font-weight:600}
+.dr-b{flex:1;overflow:auto;padding:14px 16px 24px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+.kv .k{font-size:12px;color:var(--text-2)}
+.kv .v{font-size:13px;word-break:break-word}
+.sec{font-size:15px;font-weight:600;margin:18px 0 8px}
+.tl{display:flex;flex-direction:column}
+.tl>div{display:grid;grid-template-columns:150px 70px 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+pre.code{font:12px/1.5 var(--font-mono);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-8);padding:12px;overflow:auto;margin:0}
+.toast{position:fixed;right:16px;bottom:16px;z-index:var(--z-toast);background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--info);box-shadow:var(--shadow-pop);border-radius:var(--radius-8);padding:10px 14px}
+.chart{padding:8px 12px 10px}
+.chart svg{width:100%;height:180px;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-2);padding:0 12px 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+@media (max-width:1280px){.strip{grid-template-columns:repeat(4,minmax(0,1fr))}.strip>div:nth-child(5){border-left:0}.strip>div:nth-child(n+5){border-top:1px solid var(--border)}}
+@media (max-width:1100px){.grid2{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="root">
+  <aside class="side" id="side" aria-label="Sections">
+    <div class="switcher">
+      <div class="tile" aria-hidden="true">GP</div>
+      <div class="sw-txt"><div class="sw-name">GTX Punter</div><div class="sw-sub">Partner betting <span class="envtag" id="envtag">UAT</span></div></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="eyebrow">Overview</div>
+      <a href="#/overview" data-r="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span class="lbl">Dashboard</span><span class="badge" id="att-badge" hidden></span></a>
+      <div class="eyebrow">Betting activity</div>
+      <a href="#/bets" data-r="bets"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Bets</span></a>
+      <a href="#/races" data-r="races"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span class="lbl">Races</span></a>
+      <div class="eyebrow">Platform</div>
+      <a href="#/services" data-r="services"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl">Service health</span></a>
+    </nav>
+    <div class="side-foot">
+      <button id="collapse" title="Collapse sidebar" aria-label="Collapse sidebar">⟨</button>
+      <span class="ver">gtxPunter v1.0 · <span id="envver">UAT</span></span>
+    </div>
+  </aside>
+  <div class="col">
+    <header class="topbar" id="topbar">
+      <a class="logo" href="#/overview" aria-label="GTX Punter home"><span class="mark">GTX</span><span class="word">Punter</span></a>
+      <div class="ttl"><div class="grp" id="grp">Overview</div><div class="pt" id="pt">Dashboard</div></div>
+      <div class="tb-right">
+        <form class="search" id="search" role="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Bet ID, TSN or race key" aria-label="Search bets"><span class="kbd">Enter</span></form>
+        <div class="live" title="Data refreshes every 10 seconds"><span class="dot" id="livedot"></span><span id="upd">Loading</span></div>
+        <div class="clock" id="clockbox"><span class="t" id="clk">--:--:--</span><span class="z" id="clkz"></span></div>
+        <button class="iconbtn" id="theme" title="Switch to dark theme" aria-label="Switch theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      </div>
+    </header>
+    <main id="main"><div class="page" id="page"></div></main>
+  </div>
+</div>
+<div id="overlay"></div>
+<script>/*CFG*/</script>
+<script>
+"use strict";
+const CFG = window.CFG || {tz: "UTC", tzl: "UTC", ccy: "GBP", env: "uat"};
+const TZ = CFG.tz, TZL = CFG.tzl, CCY = CFG.ccy;
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => v == null ? "" : String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MINUS = "−";
+
+// ---------- formats (design system: data-display) ----------
+const fmtDT = new Intl.DateTimeFormat("en-US", {timeZone: TZ, month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"});
+const fmtShort = new Intl.DateTimeFormat("en-US", {timeZone: TZ, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"});
+const fmtHM = new Intl.DateTimeFormat("en-US", {timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+function dt(ms, short) {
+  if (ms == null) return '<span class="muted" title="Not recorded">Unavailable</span>';
+  const p = (short ? fmtShort : fmtDT).formatToParts(new Date(Number(ms))); const g = t => p.find(x => x.type === t)?.value;
+  const d = short ? `${g("month")} ${g("day")}` : `${g("month")} ${g("day")}, ${g("year")}`;
+  return `<span class="mono">${d} · ${g("hour")}:${g("minute")}:${g("second")}</span> <span class="muted" style="font-size:11px">${TZL}</span>`;
+}
+const CUR = {GBP: "£", USD: "$", AUD: "A$", EUR: "€"};
+function money(v, ccy = CCY, signed = false) {
+  if (v == null || isNaN(v)) return '<span class="muted" title="Not available yet">Unavailable</span>';
+  const n = Number(v), s = (CUR[ccy] || ccy + " ") + Math.abs(n).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  if (!signed || n === 0) return s;
+  return n > 0 ? `<span class="credit">+${s}</span>` : `<span class="debit">${MINUS}${s}</span>`;
+}
+const count = n => n == null ? '<span class="muted">Unavailable</span>' : Number(n).toLocaleString("en-US");
+const ms = v => v == null ? '<span class="muted" title="Not measured">Unavailable</span>' : `<span class="mono">${Math.round(v).toLocaleString("en-US")} ms</span>`;
+const pct = (a, b) => b ? (100 * a / b).toFixed(1) + "%" : "—";
+function rel(msAgo) { const s = Math.round(msAgo / 1000); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s/60)}m ${s%60}s` : `${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`; }
+
+// ---------- one status mapping (StatusTag) ----------
+const STATUS = {
+  NEW: ["warning", "◷", "Queued"], SUBMITTING: ["warning", "◷", "Submitting"], UNKNOWN: ["warning", "!", "Outcome unknown"],
+  ACKED_PENDING: ["warning", "◷", "PENDING"], CONFIRMED: ["info", "●", "Confirmed"], RESULTED_UNPAID: ["info", "◌", "Resulted · unpaid"],
+  SETTLED: ["success", "✓", "Settled"], REFUNDED: ["warning", "↺", "Refunded"], FAILED: ["danger", "×", "Failed"],
+  CANCELLED: ["neutral", "–", "Cancelled"],
+};
+function status(s, won) {
+  const [tone, g, word] = STATUS[s] || ["neutral", "–", s || "Unknown"];
+  const w = s === "SETTLED" ? (won > 0 ? "Settled · won" : "Settled · lost") : word;
+  return `<span class="st ${tone}"><i aria-hidden="true">${g}</i>${esc(w)}</span>`;
+}
+function idchip(id, short) {
+  if (!id) return '<span class="muted">Unavailable</span>';
+  return `<span class="idchip" title="${esc(id)}">${esc(short ? id.slice(0, 8) + "…" + id.slice(-4) : id)}<button type="button" data-copy="${esc(id)}" aria-label="Copy ${esc(id)}" title="Copy">⧉</button></span>`;
+}
+function race(rk) {
+  if (!rk) return "";
+  const [d, meet, no] = rk.split("~"); const [cc, ...rest] = (meet || "").split("-"); const code = rest.pop();
+  const name = rest.join(" ").replace(/_/g, " ").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  const breed = {TH: "Thoroughbred", HS: "Harness", DO: "Greyhound"}[code] || code;
+  return `<span class="tag" title="${esc(breed)}">${esc(cc)}</span> ${esc(name)} <b>R${Number(no)}</b>`;
+}
+const sels = s => Array.isArray(s) ? s.map(p => Array.isArray(p) ? p.join(",") : p).join(" / ") : esc(s);
+
+// ---------- state ----------
+let route = {name: "overview", q: {}}, timer = null, lastOK = 0, fails = 0;
+function parseHash() {
+  const [path, qs] = (location.hash.slice(2) || "overview").split("?");
+  route = {name: path || "overview", q: Object.fromEntries(new URLSearchParams(qs || ""))};
+}
+function setQ(patch) {
+  const q = {...route.q, ...patch}; Object.keys(q).forEach(k => (q[k] === "" || q[k] == null) && delete q[k]);
+  if (!("page" in patch)) delete q.page;
+  location.hash = `#/${route.name}` + (Object.keys(q).length ? "?" + new URLSearchParams(q) : "");
+}
+async function api(path) {
+  const r = await fetch(path, {cache: "no-store"});
+  if (!r.ok) throw new Error(`${path} returned ${r.status}`);
+  return r.json();
+}
+function setTitle(grp, title, cnt) {
+  $("#grp").textContent = grp; $("#pt").innerHTML = esc(title) + (cnt != null ? ` <span class="cnt">· ${cnt}</span>` : "");
+  document.title = `${title} · GTX Punter`;
+}
+const skRows = (n, cols) => `<table><tbody>${Array.from({length: n}, () => `<tr>${Array.from({length: cols}, () => '<td><div class="sk" style="width:80%"></div></td>').join("")}</tr>`).join("")}</tbody></table>`;
+function errorState(msg) {
+  return `<div class="empty err"><div class="w">!</div><div class="t">Could not load this view</div><div class="b">${esc(msg)}. The last data shown is kept.</div><button class="btn" onclick="render()">Retry</button></div>`;
+}
+const RANGES = [["6", "Last 6 h"], ["24", "Last 24 h"], ["48", "Last 48 h"], ["168", "Last 7 days"]];
+function rangeSeg(h) {
+  return `<div class="seg" role="group" aria-label="Range">${RANGES.map(([v, l]) => `<button type="button" class="${String(h) === v ? "on" : ""}" data-hours="${v}">${l}</button>`).join("")}</div><span class="clocklbl">Your time · ${TZL}</span>`;
+}
+
+// ---------- Overview (Dashboard pattern) ----------
+async function viewOverview() {
+  const h = route.q.hours || "24";
+  setTitle("Overview", "Dashboard");
+  const page = $("#page");
+  if (!page.dataset.v || page.dataset.v !== "overview") {
+    page.dataset.v = "overview";
+    page.innerHTML = `<div class="fbar">${rangeSeg(h)}</div><div class="grid4">${'<div class="card kpi-tile"><div class="sk" style="width:40%"></div><div class="sk" style="height:26px;width:70%"></div></div>'.repeat(4)}</div><div id="ov"></div>`;
+  }
+  const d = await api(`/api/summary?hours=${h}`), k = d.kpi;
+  const net = k.returned - k.staked_resulted;
+  const roi = k.staked_resulted ? (100 * net / k.staked_resulted) : null;
+  $("#page").innerHTML = `
+    <div class="fbar">${rangeSeg(h)}<span class="divider"></span><span class="muted">Bets are placed in ${CCY}, your wallet currency; GTX maps them onto pools in any currency</span></div>
+    <div class="grid4">
+      ${tile("Staked", money(k.staked), `${count(k.bets - k.failed)} accepted bets on ${count(k.races)} races`)}
+      ${tile("Returned", money(k.returned), `Winnings and refunds on ${count(k.resulted)} resulted bets`)}
+      ${tile("Net position", money(net, CCY, true), roi == null ? "No resulted bets yet" : `${roi >= 0 ? "▲" : "▼"} ${Math.abs(roi).toFixed(1)}% on ${money(k.staked_resulted)} resulted stake`)}
+      ${tile("Open exposure", money(k.exposure), `${count(k.confirmed + k.open)} bets waiting for a result`)}
+    </div>
+    <div class="card strip">
+      ${cell("Bets placed", count(k.bets), `${count(k.failed)} failed · ${pct(k.failed, k.bets)}`)}
+      ${cell("Confirmed, unresulted", count(k.confirmed), "Waiting for the race result")}
+      ${cell("Resulted", count(k.resulted), `${count(k.winners)} winning`)}
+      ${cell("Without tote outcome", count(k.open), "PENDING or unknown")}
+      ${cell("Strike rate", k.resulted ? pct(k.winners, k.resulted) : '<span class="muted">—</span>', "Winning bets of resulted")}
+      ${cell("Refunded", count(k.refunded), "Scratchings and cancelled pools")}
+      ${cell("Best single return", k.best_return ? money(k.best_return) : '<span class="muted">—</span>', "Largest winning bet")}
+      ${cell("Fired by trigger", count(k.by_trigger), `${count(k.bets - k.by_trigger)} by the pre-jump clock`)}
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-h"><span class="t">Bets placed</span><span class="c">${RANGES.find(r => r[0] === String(h))?.[1] || h + " h"} · ${d.bucket_s === 900 ? "15-minute" : "hourly"} buckets · Your time · ${TZL}</span></div>
+        ${trendChart(d.trend, d.bucket_s)}
+        <div class="legend"><span><i style="background:var(--chart-1)"></i>Accepted</span><span><i style="background:var(--danger)"></i>Failed</span></div></div>
+      <div class="card"><div class="card-h"><span class="t">Needs attention</span><span class="c">Live · not date-filtered</span></div>
+        ${d.attention.length ? d.attention.map(a => `<a class="att-row" href="${esc(a.link)}"><span class="n tone-${a.tone}" aria-hidden="true">${{danger: "!", warning: "◷", info: "●"}[a.tone] || "●"}</span><span><div class="tt">${esc(a.title)}</div><div class="rs">${esc(a.detail)}</div></span><span class="go">Open ›</span></a>`).join("")
+          : `<div class="empty"><div class="w" style="background:var(--success-soft);color:var(--success)">✓</div><div class="t">Nothing needs attention</div><div class="b">Both services are reporting, the stream is live and every bet has a tote outcome.</div></div>`}
+      </div>
+    </div>
+    <div class="card"><div class="card-h"><span class="t">By pool type</span><span class="c">${d.pools.length} pool types</span></div>
+      ${d.pools.length ? poolTable(d.pools, k) : empty("No bets in this range", "Bets appear here once the betting service fans out on a race.")}</div>`;
+  updateBadge(d.attention.length);
+}
+const tile = (l, v, cap) => `<div class="card kpi-tile"><div class="l"><span>${l}</span></div><div class="v">${v}</div><div class="cap">${cap}</div></div>`;
+const cell = (l, v, s) => `<div><div class="l" title="${esc(l)}">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+function poolTable(rows, k) {
+  const tot = rows.reduce((a, r) => a + Number(r.staked), 0);
+  return `<div class="tw"><table><thead><tr><th>Pool type</th><th class="num">Bets</th><th class="num">Failed</th><th class="num">Resulted</th><th class="num">Staked</th><th>Share of stake</th><th class="num">Returned</th><th class="num">Net on resulted</th></tr></thead><tbody>
+    ${rows.map(r => `<tr class="click" data-href="#/bets?pool=${encodeURIComponent(r.pool_type)}"><td><span class="mono">${esc(r.pool_type)}</span></td><td class="num">${count(r.n)}</td><td class="num">${r.failed ? `<span class="tone-danger">${count(r.failed)}</span>` : 0}</td><td class="num">${count(r.resulted)}</td><td class="num">${money(r.staked)}</td><td><div class="share"><div class="bar"><b style="width:${tot ? 100 * r.staked / tot : 0}%"></b></div><span>${pct(r.staked, tot)}</span></div></td><td class="num">${money(r.returned)}</td><td class="num">${r.resulted ? money(r.returned - r.staked_resulted, CCY, true) : '<span class="muted">No results yet</span>'}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td><td class="num">${count(k.bets)}</td><td class="num">${count(k.failed)}</td><td class="num">${count(k.resulted)}</td><td class="num">${money(k.staked)}</td><td></td><td class="num">${money(k.returned)}</td><td class="num">${money(k.returned - k.staked_resulted, CCY, true)}</td></tr></tfoot></table></div>`;
+}
+function trendChart(rows, bucket) {
+  if (!rows.length) return empty("No bets in this range", "The chart fills in as races are bet.");
+  const W = 640, H = 180, pad = 26, max = Math.max(1, ...rows.map(r => r.ok + r.failed));
+  const t0 = rows[0].t, t1 = rows[rows.length - 1].t, n = Math.max(1, (t1 - t0) / (bucket * 1000) + 1);
+  const bw = Math.max(2, (W - pad - 8) / n - 2), x = t => pad + (t - t0) / (bucket * 1000) * ((W - pad - 8) / n), y = v => H - 18 - v / max * (H - 30);
+  const grid = [0, .5, 1].map(f => `<line x1="${pad}" x2="${W}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="var(--border)"/><text x="${pad - 4}" y="${y(max * f) + 3}" text-anchor="end" font-size="10" fill="var(--text-3)">${Math.round(max * f)}</text>`).join("");
+  const bars = rows.map(r => `<g><title>${fmtHM.format(new Date(r.t))} ${TZL} · ${r.ok} accepted, ${r.failed} failed</title><rect x="${x(r.t)}" y="${y(r.ok)}" width="${bw}" height="${H - 18 - y(r.ok)}" fill="var(--chart-1)" rx="1"/>${r.failed ? `<rect x="${x(r.t)}" y="${y(r.ok + r.failed)}" width="${bw}" height="${y(r.ok) - y(r.ok + r.failed)}" fill="var(--danger)" rx="1"/>` : ""}</g>`).join("");
+  const step = Math.max(1, Math.ceil(rows.length / 8));
+  const labels = rows.filter((_, i) => i % step === 0).map(r => `<text x="${x(r.t) + bw / 2}" y="${H - 4}" text-anchor="middle" font-size="10" fill="var(--text-3)">${fmtHM.format(new Date(r.t))}</text>`).join("");
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Bets placed per bucket">${grid}${bars}${labels}</svg></div>`;
+}
+const empty = (t, b, btn) => `<div class="empty"><div class="w">◌</div><div class="t">${esc(t)}</div><div class="b">${esc(b)}</div>${btn || ""}</div>`;
+
+// ---------- Bets (List pattern) ----------
+const STATE_OPTS = [["", "All states"], ["open", "Without tote outcome"], ["CONFIRMED", "Confirmed"], ["resulted", "Resulted (all)"], ["RESULTED_UNPAID", "Resulted · unpaid"], ["SETTLED", "Settled"], ["REFUNDED", "Refunded"], ["FAILED", "Failed"]];
+async function viewBets() {
+  const q = route.q, h = q.hours || "24", page = Number(q.page || 1);
+  const params = new URLSearchParams({hours: h, page, size: 25}); ["state", "pool", "race", "q"].forEach(k => q[k] && params.set(k, q[k]));
+  const pg = $("#page");
+  if (pg.dataset.v !== "bets") { pg.dataset.v = "bets"; pg.innerHTML = `<div class="card">${skRows(10, 9)}</div>`; }
+  const d = await api(`/api/bets?${params}`);
+  setTitle("Betting activity", "Bets", `${count(d.total)} bets`);
+  const active = [["state", STATE_OPTS.find(o => o[0] === q.state)?.[1]], ["pool", q.pool], ["race", q.race && `Race contains “${q.race}”`], ["q", q.q && `ID ${q.q}`]].filter(a => q[a[0]]);
+  const from = d.total ? (page - 1) * d.size + 1 : 0, to = Math.min(d.total, page * d.size), pages = Math.max(1, Math.ceil(d.total / d.size));
+  pg.innerHTML = `
+    <div class="fbar">${rangeSeg(h)}
+      <label class="fbtn ${q.state ? "on" : ""}">State: <select data-f="state" aria-label="State">${STATE_OPTS.map(([v, l]) => `<option value="${v}" ${q.state === v ? "selected" : ""}>${l}</option>`).join("")}</select><span class="car">▾</span></label>
+      <label class="fbtn ${q.pool ? "on" : ""}">Pool: <select data-f="pool" aria-label="Pool type"><option value="">All pools</option>${d.pool_types.map(p => `<option ${q.pool === p ? "selected" : ""}>${esc(p)}</option>`).join("")}</select><span class="car">▾</span></label>
+      <label class="fbtn ${q.race ? "on" : ""}">Race: <input data-f="race" placeholder="e.g. SANDOWN or ~06" value="${esc(q.race || "")}" aria-label="Race contains"></label>
+      ${active.length ? `<span class="divider"></span>${active.map(([k, l]) => `<span class="chip">${esc(l)}<button type="button" data-clear="${k}" aria-label="Remove filter">×</button></span>`).join("")}<button type="button" class="linkbtn" data-clearall>Clear all (${active.length})</button>` : ""}
+    </div>
+    <div class="card"><div class="card-h"><span class="t">Bets</span><span class="c">${count(d.total)} in range</span><span class="r muted" style="font-size:12px">Bet currency ${CCY} · pool currency shown per bet</span></div>
+    ${d.rows.length ? `<div class="tw"><table><thead><tr><th>Placed</th><th>Race</th><th>Pool</th><th>Selections</th><th class="num">Stake / combs</th><th class="num">Cost</th><th>State</th><th class="num">Returned</th><th>Fired by</th><th>Bet ID</th></tr></thead><tbody>
+      ${d.rows.map(r => `<tr class="click" data-bet="${esc(r.bet_id)}" tabindex="0"><td>${dt(r.created_ms, true)}</td><td>${race(r.race_key)}</td><td><span class="mono">${esc(r.pool_type)}</span> ${r.pool_ccy && r.pool_ccy !== r.currency ? `<span class="tag" title="Pool currency">${esc(r.pool_ccy)}</span>` : ""}</td><td class="sel-cell" title="${esc(sels(r.selections))}">${esc(sels(r.selections))}</td><td class="num">${money(r.per_sel_amt)} × ${r.combinations}</td><td class="num">${money(r.total_cost)}</td><td>${status(r.state, r.total_winnings)}${r.error_code ? ` <span class="mono muted" style="font-size:11px">${esc(r.error_code)}</span>` : ""}</td><td class="num">${["SETTLED", "RESULTED_UNPAID", "REFUNDED"].includes(r.state) ? money((r.total_winnings || 0) + (r.total_refunds || 0)) : '<span class="muted">—</span>'}</td><td>${esc(r.fired_by === "clock" ? "Clock T−90 s" : (r.fired_by || "").replaceAll("_", " ").toLowerCase().replace(/^\w/, c => c.toUpperCase()))}</td><td>${idchip(r.bet_id, true)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="pager">${from}–${to} of ${count(d.total)} · 25 per page<span class="sp"><button type="button" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>‹ Prev</button><button type="button" data-page="${page + 1}" ${page >= pages ? "disabled" : ""}>Next ›</button></span></div>`
+    : active.length ? `<div class="empty"><div class="w">⌕</div><div class="t">No bets match</div><div class="b">${RANGES.find(r => r[0] === String(h))?.[1] || ""} with ${active.map(a => a[1]).join(", ")}.</div><button class="btn" data-clearall>Clear ${active.length} filter${active.length > 1 ? "s" : ""}</button></div>`
+    : empty("No bets yet", "Bets appear here as soon as the betting service fans out on a race.")}
+    </div>`;
+  if (q.bet) openBet(q.bet);
+}
+
+// ---------- Races (List pattern) ----------
+async function viewRaces() {
+  const h = route.q.hours || "24", pg = $("#page");
+  if (pg.dataset.v !== "races") { pg.dataset.v = "races"; pg.innerHTML = `<div class="card">${skRows(10, 8)}</div>`; }
+  const d = await api(`/api/races?hours=${h}`);
+  setTitle("Betting activity", "Races", `${count(d.rows.length)} races`);
+  const T = d.rows.reduce((a, r) => (a.bets += r.bets, a.staked += r.staked, a.returned += r.returned, a.sr += r.staked_resulted, a), {bets: 0, staked: 0, returned: 0, sr: 0});
+  pg.innerHTML = `<div class="fbar">${rangeSeg(h)}</div>
+    <div class="card"><div class="card-h"><span class="t">Races bet</span><span class="c">${count(d.rows.length)} races</span></div>
+    ${d.rows.length ? `<div class="tw"><table><thead><tr><th>Race</th><th>First bet</th><th>Fired by</th><th>Pool ccy</th><th class="num">Bets</th><th>Outcome</th><th class="num">Staked</th><th class="num">Returned</th><th class="num">Net</th><th>Errors</th></tr></thead><tbody>
+    ${d.rows.map(r => `<tr class="click" data-href="#/bets?race=${encodeURIComponent(r.race_key)}&hours=${h}"><td>${race(r.race_key)}</td><td>${dt(r.first_ms, true)}</td><td>${esc((r.fired_by || "").replaceAll("_", " ").toLowerCase())}</td><td>${r.pool_ccy ? `<span class="tag">${esc(r.pool_ccy)}</span>` : ""}</td><td class="num">${count(r.bets)}</td><td>${outcome(r)}</td><td class="num">${money(r.staked)}</td><td class="num">${r.resulted ? money(r.returned) : '<span class="muted">—</span>'}</td><td class="num">${r.resulted ? money(r.returned - r.staked_resulted, CCY, true) : '<span class="muted">Awaiting result</span>'}</td><td>${r.errors ? `<span class="mono tone-danger" style="font-size:11px">${esc(r.errors)}</span>` : ""}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td>Total</td><td></td><td></td><td></td><td class="num">${count(T.bets)}</td><td></td><td class="num">${money(T.staked)}</td><td class="num">${money(T.returned)}</td><td class="num">${money(T.returned - T.sr, CCY, true)}</td><td></td></tr></tfoot></table></div>`
+    : empty("No races bet in this range", "A race appears here when the betting service places its first bet on it.")}</div>`;
+}
+function outcome(r) {
+  const parts = [];
+  if (r.resulted) parts.push(`<span class="st success"><i>✓</i>${r.resulted} resulted</span>`);
+  if (r.confirmed) parts.push(`<span class="st info"><i>●</i>${r.confirmed} confirmed</span>`);
+  if (r.open) parts.push(`<span class="st warning"><i>◷</i>${r.open} pending</span>`);
+  if (r.failed) parts.push(`<span class="st danger"><i>×</i>${r.failed} failed</span>`);
+  return parts.join(" ");
+}
+
+// ---------- Service health (Dashboard pattern) ----------
+async function viewServices() {
+  const pg = $("#page");
+  if (pg.dataset.v !== "services") { pg.dataset.v = "services"; pg.innerHTML = `<div class="card">${skRows(6, 4)}</div>`; }
+  const d = await api("/api/system");
+  setTitle("Platform", "Service health");
+  const now = Date.now(), ing = d.ingest, bt = d.bettor;
+  const ingAge = ing ? now - ing.at_ms : null, frameAge = ing && ing.last_frame_ms ? now - ing.last_frame_ms : null, btAge = bt ? now - bt.at_ms : null;
+  const svc = (name, role, ok, warn, word, lines) => `<div class="card kpi-tile"><div class="l"><span>${name}</span><span class="pill ${ok ? (warn ? "warning" : "success") : "danger"}">${word}</span></div><div class="cap" style="color:var(--text-2)">${role}</div>${lines.map(([k, v]) => `<div style="display:flex;justify-content:space-between;font-size:12px"><span class="muted">${k}</span><span>${v}</span></div>`).join("")}</div>`;
+  pg.innerHTML = `
+    ${d.halt ? `<div class="banner danger"><b>Betting halted.</b> ${esc(d.halt.v)} · since ${dt(d.halt.at_ms, true)}. Clear it with <span class="mono">docker compose exec bettor python -m punter.main resume</span>.</div>` : ""}
+    <div class="grid4">
+      ${svc("Ingest service", "Data API, live stream, bet tracking", ing && ingAge < 15000, frameAge > 30000, !ing ? "No heartbeat" : ingAge > 15000 ? "Not reporting" : frameAge > 30000 ? "Stream silent" : "Running",
+        [["Heartbeat", ing ? rel(ingAge) + " ago" : "—"], ["Last stream message", frameAge == null ? "—" : rel(frameAge) + " ago"], ["Stream connections", ing ? ing.live_sessions : "—"]])}
+      ${svc("Betting service", "Strategy, bet placement, safety stops", bt && btAge < 40000, bt && (bt.paused || bt.halted), !bt ? "No heartbeat" : btAge > 40000 ? "Not reporting" : bt.halted ? "Halted" : bt.paused ? "Paused" : "Betting",
+        [["Heartbeat", bt ? rel(btAge) + " ago" : "—"], ["Strategy", bt ? `<span class="mono">${esc(bt.strategy)}</span>` : "—"], ["Bets in progress", bt ? bt.inflight : "—"]])}
+      ${svc("Data API usage", "Limit 120 calls/min per client", true, d.calls.errors > 0, d.calls.limited ? "Rate limited" : d.calls.errors ? "Errors" : "Healthy",
+        [["Calls, last 15 min", count(d.calls.n)], ["Errors", count(d.calls.errors)], ["Rate limited (429)", count(d.calls.limited)]])}
+      ${svc("Race data stored", "Today and yesterday, from GTX", true, false, "Stored",
+        [["Races", count(d.data.races)], ["Pools", count(d.data.pools)], ["Runners", count(d.data.runners)]])}
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-h"><span class="t">Stream connections</span><span class="c">Latest 15 · renewed every 55 min</span></div>
+        <div class="tw"><table><thead><tr><th>Connection</th><th>Opened</th><th>Closed</th><th>Reason</th><th class="num">Messages</th></tr></thead><tbody>
+        ${d.sessions.map(s => `<tr><td class="mono">#${s.id}</td><td>${dt(s.opened_ms, true)}</td><td>${s.closed_ms ? dt(s.closed_ms, true) : '<span class="pill success">Live</span>'}</td><td>${esc(s.close_reason || "")}</td><td class="num">${count(s.events)}</td></tr>`).join("")}</tbody></table></div></div>
+      <div class="card"><div class="card-h"><span class="t">Recovered updates</span><span class="c">Stream breaks and missed updates, re-pulled from the data API</span></div>
+        ${d.gaps.length || d.misses.length ? `<div class="tw"><table><thead><tr><th>When</th><th>Kind</th><th>Detail</th><th>Recovered</th></tr></thead><tbody>
+        ${d.gaps.map(g => `<tr><td>${dt(g.window_start_ms, true)}</td><td><span class="st warning"><i>▲</i>Stream break · ${esc(g.kind)}</span></td><td class="mono">${((g.window_end_ms - g.window_start_ms) / 1000).toFixed(1)} s</td><td>${g.backfilled_ms ? dt(g.backfilled_ms, true) : '<span class="muted">Pending</span>'}</td></tr>`).join("")}
+        ${d.misses.map(m => `<tr><td>${dt(m.at_ms, true)}</td><td><span class="st neutral"><i>◐</i>${esc(m.kind)}</span></td><td>${race(m.race_key)} <span class="muted">${esc(m.detail)}</span></td><td><span class="muted">Re-pulled</span></td></tr>`).join("")}</tbody></table></div>`
+        : `<div class="empty"><div class="w" style="background:var(--success-soft);color:var(--success)">✓</div><div class="t">Nothing to recover</div><div class="b">No stream breaks and no missed updates recorded.</div></div>`}</div>
+    </div>`;
+}
+
+// ---------- Bet drawer (DetailDrawer) ----------
+let drawerTab = "bet";
+async function openBet(id) {
+  const ov = $("#overlay");
+  ov.innerHTML = `<div class="scrim" data-close></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="Bet ${esc(id)}"><div class="dr-h"><div class="kick">Bets › Bet</div><div class="row"><span class="tt mono">${esc(id)}</span><button class="iconbtn x" data-close aria-label="Close" title="Close (Esc)">✕</button></div></div><div class="dr-b">${skRows(8, 2)}</div></aside>`;
+  let d;
+  try { d = await api(`/api/bet/${encodeURIComponent(id)}`); } catch (e) { $(".dr-b").innerHTML = errorState(e.message); return; }
+  const b = d.bet, f = b.features || {};
+  const ret = (b.total_winnings || 0) + (b.total_refunds || 0);
+  const tabs = [["bet", "Bet"], ["life", `Lifecycle · ${d.events.length}`], ["gtx", "GTX response"], ["model", "Model"]];
+  const body = {
+    bet: `<div class="kv">
+      ${kv("Race", race(b.race_key))}${kv("Pool", `<span class="mono">${esc(b.pool_type)}</span> ${f.pool_currency ? `<span class="tag">${esc(f.pool_currency)} pool</span>` : ""}`)}
+      ${kv("Selections", `<span class="mono">${esc(sels(b.selections))}</span>`)}${kv("Stake", `${money(b.per_sel_amt)} × ${b.combinations} combinations`)}
+      ${kv("Cost", money(b.total_cost))}${kv("Returned", ["SETTLED", "RESULTED_UNPAID", "REFUNDED"].includes(b.state) ? money(ret) : '<span class="muted">Not resulted</span>')}
+      ${kv("Net", ["SETTLED", "RESULTED_UNPAID", "REFUNDED"].includes(b.state) ? money(ret - b.total_cost, CCY, true) : '<span class="muted">Not resulted</span>')}${kv("GTX status", `<span class="mono">${esc(b.gtx_status || "—")}</span> · payout <span class="mono">${esc(b.payout_status || "—")}</span>`)}
+      ${kv("Error", b.error_code ? `<span class="mono tone-danger">${esc(b.error_code)}</span> ${b.error_args ? `<span class="muted">${esc(JSON.stringify(b.error_args))}</span>` : ""}` : '<span class="muted">None</span>')}${kv("Fired by", esc(f.fired_by || "—"))}
+    </div>
+    <div class="sec">Dates</div><div class="kv">
+      ${kv("Placed", dt(b.created_ms))}${kv("Sent to GTX", dt(b.submit_ms))}
+      ${kv("Confirmed", dt(b.confirmed_seen_ms))}${kv("Resulted", dt(b.resulted_seen_ms))}
+    </div>
+    <div class="sec">References</div><div class="kv">
+      ${kv("Bet ID", idchip(b.bet_id))}${kv("Wager key", idchip(b.wager_key, true))}${kv("TSN", b.tsn ? idchip(b.tsn) : '<span class="muted">Not issued</span>')}${kv("Run", `<span class="mono">${esc(b.run_id)}</span>`)}
+    </div>`,
+    life: `<div class="tl">${d.events.map(e => `<div><span>${dt(e.at_ms, true)}</span><span class="tag">${esc(e.source)}</span><span>${e.from_state ? status(e.from_state) + " → " : ""}${status(e.to_state, b.total_winnings)}${e.moved === false ? ' <span class="muted" title="Observation did not move the state forward">· no change</span>' : ""}${e.error_code ? ` <span class="mono tone-danger" style="font-size:11px">${esc(e.error_code)}</span>` : ""}</span></div>`).join("")}</div>`,
+    gtx: `<pre class="code">${esc(JSON.stringify(b.resp_body, null, 2) || "No HTTP response recorded")}</pre>`,
+    model: `<div class="kv">${kv("Model", `<span class="mono">${esc(b.model)}</span>`)}${kv("Note", esc(f.note || "—"))}</div><div class="sec">Win probabilities at decision</div>
+      <div class="tw"><table><thead><tr><th>Runner</th><th class="num">Probability</th><th>Share</th></tr></thead><tbody>${Object.entries(f.probs || {}).map(([r, p]) => `<tr><td class="mono">${esc(r)}</td><td class="num">${(100 * p).toFixed(1)}%</td><td><div class="share"><div class="bar"><b style="width:${100 * p}%"></b></div></div></td></tr>`).join("")}</tbody></table></div>`,
+  };
+  const draw = () => {
+    $(".drawer").innerHTML = `<div class="dr-h"><div class="kick">Bets › Bet</div><div class="row"><span class="tt">${race(b.race_key)} · <span class="mono">${esc(b.pool_type)}</span></span>${status(b.state, b.total_winnings)}<button class="iconbtn x" data-close aria-label="Close" title="Close (Esc)">✕</button></div>
+      <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" type="button" class="${drawerTab === k ? "on" : ""}" data-tab="${k}" aria-selected="${drawerTab === k}">${l}</button>`).join("")}</div></div><div class="dr-b">${body[drawerTab]}</div>`;
+  };
+  draw();
+  $(".drawer").onclick = e => { const t = e.target.closest("[data-tab]"); if (t) { drawerTab = t.dataset.tab; draw(); } };
+}
+const kv = (k, v) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`;
+function closeDrawer() { $("#overlay").innerHTML = ""; if (route.q.bet) { const q = {...route.q}; delete q.bet; history.replaceState(null, "", `#/${route.name}` + (Object.keys(q).length ? "?" + new URLSearchParams(q) : "")); route.q = q; } }
+
+// ---------- shell ----------
+const VIEWS = {overview: viewOverview, bets: viewBets, races: viewRaces, services: viewServices};
+async function render() {
+  parseHash();
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.r === route.name));
+  const fn = VIEWS[route.name] || viewOverview;
+  try {
+    await fn(); lastOK = Date.now(); fails = 0; $("#livedot").classList.remove("off");
+  } catch (e) {
+    fails++; $("#livedot").classList.add("off");
+    if (!$("#page").dataset.v || fails > 2) $("#page").innerHTML = `<div class="card">${errorState(e.message)}</div>`;
+  }
+}
+function updateBadge(n) { const b = $("#att-badge"); b.hidden = !n; b.textContent = n; }
+setInterval(() => {
+  const p = fmtDT.formatToParts(new Date()); const g = t => p.find(x => x.type === t)?.value;
+  $("#clk").textContent = `${g("hour")}:${g("minute")}:${g("second")}`;
+  $("#upd").textContent = lastOK ? `Updated ${rel(Date.now() - lastOK)} ago` : "Loading";
+}, 1000);
+function schedule() { clearInterval(timer); timer = setInterval(() => { if (!$(".drawer") && !document.hidden && document.activeElement?.tagName !== "INPUT") render(); }, 10000); }
+
+window.addEventListener("hashchange", () => { $("#page").dataset.v = ""; closeOverlayIfRoute(); render(); });
+function closeOverlayIfRoute() { if (!location.hash.includes("bet=")) $("#overlay").innerHTML = ""; }
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-copy]"); if (c) { e.stopPropagation(); navigator.clipboard?.writeText(c.dataset.copy); toast(`Copied ${c.dataset.copy}`); return; }
+  if (e.target.closest("[data-close]")) { closeDrawer(); return; }
+  const hb = e.target.closest("[data-hours]"); if (hb) { setQ({hours: hb.dataset.hours}); return; }
+  const pb = e.target.closest("[data-page]"); if (pb && !pb.disabled) { setQ({page: pb.dataset.page}); return; }
+  const cl = e.target.closest("[data-clear]"); if (cl) { setQ({[cl.dataset.clear]: ""}); return; }
+  if (e.target.closest("[data-clearall]")) { setQ({state: "", pool: "", race: "", q: ""}); return; }
+  const row = e.target.closest("tr[data-bet]"); if (row) { drawerTab = "bet"; openBet(row.dataset.bet); return; }
+  const link = e.target.closest("tr[data-href]"); if (link) { location.hash = link.dataset.href; }
+});
+document.addEventListener("change", e => { const f = e.target.dataset?.f; if (f) setQ({[f]: e.target.value}); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $(".drawer")) closeDrawer();
+  if (e.key === "Enter" && e.target.dataset?.f === "race") setQ({race: e.target.value.trim()});
+  if (e.key === "Enter" && e.target.closest("tr[data-bet]")) openBet(e.target.closest("tr[data-bet]").dataset.bet);
+});
+$("#search").addEventListener("submit", e => {
+  e.preventDefault(); const v = $("#q").value.trim(); if (!v) return;
+  location.hash = v.includes("~") ? `#/bets?race=${encodeURIComponent(v)}&hours=168` : `#/bets?q=${encodeURIComponent(v)}&hours=168`;
+});
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3000); }
+// theme + sidebar (remembered per browser)
+function applyTheme(t) { document.documentElement.dataset.theme = t; $("#theme").title = t === "dark" ? "Switch to light theme" : "Switch to dark theme"; localStorage.setItem("gp-theme", t); }
+$("#theme").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+applyTheme(localStorage.getItem("gp-theme") || "light");
+function applySide(c) { $("#side").classList.toggle("collapsed", c); $("#collapse").textContent = c ? "⟩" : "⟨"; $("#collapse").title = c ? "Expand sidebar" : "Collapse sidebar"; }
+$("#collapse").onclick = () => { const c = !$("#side").classList.contains("collapsed"); localStorage.setItem("gp-side", c ? "1" : ""); applySide(c); };
+applySide(localStorage.getItem("gp-side") === "1" || innerWidth < 1100);
+$("#clkz").textContent = `Your time · ${TZL}`; $("#clockbox").title = `All times on this console are in ${TZL} (${TZ})`;
+if (CFG.env === "prod") { $("#topbar").classList.add("prod"); $("#envtag").classList.add("prod"); }
+$("#envtag").textContent = $("#envver").textContent = CFG.env.toUpperCase();
+render(); schedule();
+</script>
+</body>
+</html>

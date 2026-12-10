@@ -1,0 +1,9 @@
+.env
+secrets
+logs
+pgdata
+.venv
+**/__pycache__
+probe
+docs
+.git

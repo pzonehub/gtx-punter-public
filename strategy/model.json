@@ -1,0 +1,12 @@
+{
+  "name": "example",
+  "snapshot_step_s": 60,
+  "top_n": 3,
+  "max_combinations_per_bet": 81,
+  "probCoefficients": {
+    "log_w_pr_1": 1.0
+  },
+  "probFunctions": {
+    "log_w_pr_1": "#LOG($PROB_WIN@0)"
+  }
+}

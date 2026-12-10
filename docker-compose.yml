@@ -1,0 +1,70 @@
+# GTX punter: docker compose up -d   ->  console on http://localhost:8095
+# Settings live in .env (copy .env.example). Data stays in the `pgdata` volume.
+
+# Cap every container's log at 30 MB (3 x 10 MB) so logs can never fill the disk.
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
+x-app: &app
+  build: .
+  image: gtx-punter
+  env_file: .env
+  restart: unless-stopped
+  logging: *logging
+  volumes:
+    - ./strategy:/app/strategy:ro        # edit strategy/model.json, then: docker compose restart bettor
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: punter
+      POSTGRES_USER: punter
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"   # for your own SQL tools; local machine only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U punter -d punter"]
+      interval: 5s
+      retries: 20
+
+  # Data service: GTX data API + live stream -> Postgres; tracks every bet to settlement.
+  ingest:
+    <<: *app
+    command: python -m punter.main ingest
+    environment:
+      PUNTER_PG_DSN: postgresql://punter:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/punter
+      PUNTER_SNAPSHOT_BIND: 0.0.0.0
+
+  # Betting service: runs your strategy and places bets. Safe to restart at any time.
+  bettor:
+    <<: *app
+    command: python -m punter.main bet
+    environment:
+      PUNTER_PG_DSN: postgresql://punter:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/punter
+      PUNTER_INGEST_URL: http://ingest:8096
+    depends_on:
+      db:
+        condition: service_healthy
+      ingest:
+        condition: service_started
+
+  # Read-only web console.
+  console:
+    <<: *app
+    command: python -m punter.web
+    environment:
+      PUNTER_PG_DSN: postgresql://punter:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/punter
+    ports:
+      - "${CONSOLE_BIND:-127.0.0.1}:${CONSOLE_PORT:-8095}:8095"
+
+volumes:
+  pgdata:
